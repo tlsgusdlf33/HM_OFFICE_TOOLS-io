@@ -16,7 +16,7 @@ jobs:
         with:
           repository: tlsgusdlf33/HM_OFFICE_TOOLS
           ref: main
-          token: ${{ secrets.PRIVATE_REPO_TOKEN }}
+          token: ${{ secrets.HM_OFFICE_TOOLS_TOKEN }}
           path: src
       - name: OCR 데이터 받기
         shell: bash
@@ -51,7 +51,7 @@ jobs:
         with:
           repository: tlsgusdlf33/HM_OFFICE_TOOLS
           ref: main
-          token: ${{ secrets.PRIVATE_REPO_TOKEN }}
+          token: ${{ secrets.HM_OFFICE_TOOLS_TOKEN }}
           path: src
       - name: OCR 데이터 받기
         working-directory: src
@@ -72,22 +72,16 @@ jobs:
           curl -fsSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.9-bin.zip
           unzip -q /tmp/gradle.zip -d /tmp
           echo "/tmp/gradle-8.9/bin" >> "$GITHUB_PATH"
-      - name: 서명 키 복원
-        env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      - name: 임시 서명 키 생성
         run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "ANDROID_KEYSTORE_BASE64 secret이 없습니다." >&2
-            exit 1
-          fi
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/hm-office-tools-upload.jks"
+          keytool -genkeypair -v -keystore "$RUNNER_TEMP/hm-office-tools-upload.jks" -alias hmoffice -keyalg RSA -keysize 2048 -validity 10000 -storepass hmoffice-tools -keypass hmoffice-tools -dname "CN=HM OFFICE TOOLS, O=HM, C=KR"
       - name: APK/AAB 빌드
         working-directory: src/android
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/hm-office-tools-upload.jks
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_PASSWORD: hmoffice-tools
+          ANDROID_KEY_ALIAS: hmoffice
+          ANDROID_KEY_PASSWORD: hmoffice-tools
         run: gradle assembleRelease bundleRelease --no-daemon
       - name: 산출물 정리
         run: |
@@ -117,7 +111,7 @@ jobs:
           merge-multiple: true
       - name: 비공개 저장소 릴리스 최신본만 유지
         env:
-          GH_TOKEN: ${{ secrets.PRIVATE_REPO_TOKEN }}
+          GH_TOKEN: ${{ secrets.HM_OFFICE_TOOLS_TOKEN }}
         run: |
           set -euo pipefail
           gh release list --repo tlsgusdlf33/HM_OFFICE_TOOLS --limit 100 --json tagName --jq '.[].tagName' |
