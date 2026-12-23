@@ -22,24 +22,22 @@ jobs:
         shell: bash
         working-directory: src
         run: bash scripts/fetch-ocr-data.sh
-      - name: Electron Windows 패키징
+      - name: Node 설정
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: 단일 exe 패키징 (portable)
         shell: pwsh
+        working-directory: src/electron
         run: |
-          $version = "45.8.2"
-          $url = "https://github.com/electron/electron/releases/download/v$version/electron-v$version-win32-x64.zip"
-          Invoke-WebRequest -Uri $url -OutFile electron.zip
-          Expand-Archive electron.zip -DestinationPath staging
-          Remove-Item staging/resources/default_app.asar -ErrorAction SilentlyContinue
-          New-Item -ItemType Directory -Force staging/resources/app/app | Out-Null
-          Copy-Item src/electron/main.js, src/electron/preload.js, src/electron/package.json staging/resources/app/
-          Copy-Item -Recurse src/app/* staging/resources/app/app/
-          Rename-Item staging/electron.exe "HM OFFICE TOOLS.exe"
-          Compress-Archive -Path staging/* -DestinationPath HM_OFFICE_TOOLS_win_x64.zip
+          npm install --no-audit --no-fund
+          npx electron-builder --win portable
+          Copy-Item dist/HM_OFFICE_TOOLS.exe ../../HM_OFFICE_TOOLS.exe
       - name: 산출물 업로드
         uses: actions/upload-artifact@v4
         with:
           name: HM_OFFICE_TOOLS_windows
-          path: HM_OFFICE_TOOLS_win_x64.zip
+          path: HM_OFFICE_TOOLS.exe
           retention-days: 1
 
   android:
